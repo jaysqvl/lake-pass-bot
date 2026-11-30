@@ -22,7 +22,7 @@ wheels = [
 
 [[package]]
 name = "lake-pass-actions"
-version = "0.8.8"
+version = "0.8.8" # x-release-please-version
 source = { editable = "." }
 dependencies = [
     { name = "playwright" },
