@@ -6,6 +6,13 @@
 * Restore the keyboard Skip to content link omitted by the React migration.
 * Document the v0.8.0 visual redesign, retained booking flows, and compatibility changes.
 
+## [0.8.9](https://github.com/jaysqvl/lake-pass-bot/compare/lake-pass-bot-v0.8.8...lake-pass-bot-v0.8.9) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** keep Playwright and bundled Chromium in sync ([#154](https://github.com/jaysqvl/lake-pass-bot/issues/154)) ([ba39201](https://github.com/jaysqvl/lake-pass-bot/commit/ba39201580bb0cbfad274f615cf165d4aefb67b7))
+
 ## [0.8.8](https://github.com/jaysqvl/lake-pass-bot/compare/lake-pass-bot-v0.8.7...lake-pass-bot-v0.8.8) (2026-11-16)
 
 
