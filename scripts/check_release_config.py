@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 import tomllib
 
@@ -67,25 +66,22 @@ def main() -> int:
             "path": "actions/pyproject.toml",
             "jsonpath": "$.project.version",
         },
-        {"type": "generic", "path": "actions/uv.lock"},
+        {
+            "type": "toml",
+            "path": "actions/uv.lock",
+            # Release Please's TOML parser tags scalar values with their source spans.
+            "jsonpath": f"$.package[?(@.name.value == '{PACKAGE_NAME}')].version",
+        },
     )
     for expected in expected_entries:
-        if expected not in extra_files:
-            fail(f"Release Please does not update {expected['path']}")
-
-    # TOML discards comments. Inspect this one Release Please annotation as text,
-    # then parse its prefix to establish which package owns the marked version.
-    markers = list(
-        re.finditer(
-            r'(?m)^version\s*=\s*"[^"]+" # x-release-please-version\s*$',
-            lock_text,
-        )
-    )
-    if len(markers) != 1:
-        fail("actions/uv.lock lacks the package version update marker")
-    marked_packages = tomllib.loads(lock_text[: markers[0].end()]).get("package", [])
-    if not marked_packages or marked_packages[-1].get("name") != PACKAGE_NAME:
-        fail("actions/uv.lock version update marker belongs to another package")
+        path = expected["path"]
+        updaters = [
+            entry
+            for entry in extra_files
+            if entry == path or (isinstance(entry, dict) and entry.get("path") == path)
+        ]
+        if updaters != [expected]:
+            fail(f"Release Please must have one matching TOML updater for {path}")
 
     return 0
 

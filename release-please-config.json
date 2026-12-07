@@ -12,8 +12,9 @@
           "jsonpath": "$.project.version"
         },
         {
-          "type": "generic",
-          "path": "actions/uv.lock"
+          "type": "toml",
+          "path": "actions/uv.lock",
+          "jsonpath": "$.package[?(@.name.value == 'lake-pass-actions')].version"
         }
       ],
       "component": "lake-pass-bot"

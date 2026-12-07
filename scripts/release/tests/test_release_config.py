@@ -1,4 +1,4 @@
-"""Release metadata checks read TOML values and retain the updater annotation."""
+"""Release metadata checks validate TOML versions and their structured updaters."""
 
 from __future__ import annotations
 
@@ -17,10 +17,18 @@ class ReleaseConfigTests(unittest.TestCase):
         *,
         project_version="0.6.2",
         lock_version="0.6.2",
-        marker=True,
-        marker_package="lake-pass-actions",
+        lock_updaters=None,
         duplicate=False,
     ):
+        if lock_updaters is None:
+            lock_updaters = [
+                {
+                    "type": "toml",
+                    "path": "actions/uv.lock",
+                    "jsonpath": "$.package[?(@.name.value == 'lake-pass-actions')].version",
+                }
+            ]
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "actions").mkdir()
@@ -40,28 +48,20 @@ class ReleaseConfigTests(unittest.TestCase):
                                         "path": "actions/pyproject.toml",
                                         "jsonpath": "$.project.version",
                                     },
-                                    {"type": "generic", "path": "actions/uv.lock"},
+                                    *lock_updaters,
                                 ],
                             }
                         },
                     }
                 )
             )
-            # Whitespace, comments and single quotes are valid TOML, not changes
-            # to the release contract. The old regular expressions rejected them.
             (root / "actions/pyproject.toml").write_text(
                 f"[project] # worker metadata\nversion='{project_version}'\nname='lake-pass-actions'\n"
             )
-            blocks = []
-            for package in ("unrelated-dependency", "lake-pass-actions"):
-                annotation = (
-                    " # x-release-please-version"
-                    if marker and package == marker_package
-                    else ""
-                )
-                blocks.append(
-                    f'[[package]]\nname = "{package}"\nversion = "{lock_version}"{annotation}\n'
-                )
+            blocks = [
+                '[[package]]\nname = "unrelated-dependency"\nversion = "4.1.0"\n',
+                f'[[package]]\nname = "lake-pass-actions"\nversion = "{lock_version}"\n',
+            ]
             if duplicate:
                 blocks.append(
                     f'[[package]]\nname = "lake-pass-actions"\nversion = "{lock_version}"\n'
@@ -81,13 +81,23 @@ class ReleaseConfigTests(unittest.TestCase):
             ):
                 self.check_metadata(**options)
 
-    def test_marker_must_belong_to_the_application_package(self):
-        for options in ({"marker": False}, {"marker_package": "unrelated-dependency"}):
+    def test_lockfile_requires_the_exact_structured_updater(self):
+        expected = {
+            "type": "toml",
+            "path": "actions/uv.lock",
+            "jsonpath": "$.package[?(@.name.value == 'lake-pass-actions')].version",
+        }
+        for updaters in (
+            [],
+            [{**expected, "jsonpath": "$.package[*].version"}],
+            [{**expected, "type": "generic"}],
+            [expected, "actions/uv.lock"],
+        ):
             with (
-                self.subTest(options=options),
-                self.assertRaisesRegex(SystemExit, "version update marker"),
+                self.subTest(updaters=updaters),
+                self.assertRaisesRegex(SystemExit, "matching TOML updater"),
             ):
-                self.check_metadata(**options)
+                self.check_metadata(lock_updaters=updaters)
 
     def test_duplicate_application_packages_are_rejected(self):
         with self.assertRaisesRegex(SystemExit, "exactly one"):
