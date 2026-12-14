@@ -20,7 +20,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags="-s -w -X github.com/jaysqvl/lake-pass-bot/internal/buildinfo.Version=${LAKE_PASS_VERSION} -X github.com/jaysqvl/lake-pass-bot/internal/buildinfo.Revision=${LAKE_PASS_REVISION}" \
     -o /out/lake-pass-bot ./cmd/lake-pass-bot
 
-FROM mcr.microsoft.com/playwright/python:v1.65.2-noble@sha256:38dd67fc654b56b3cba611e4c8eb71cd33750e1cd29eea2a5dc00b484817a75f
+FROM mcr.microsoft.com/playwright/python:v1.66.0-noble@sha256:3bf4f79ee1a783259b966e0b6f5ec2275c50090afdcb08b12bb4cc03d53396d0
 
 LABEL net.unraid.docker.icon="https://raw.githubusercontent.com/jaysqvl/lake-pass-bot/main/deploy/lake-pass-bot.png" \
     net.unraid.docker.webui="http://[IP]:[PORT:8080]/"
