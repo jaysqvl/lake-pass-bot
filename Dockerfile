@@ -7,7 +7,7 @@ RUN npm ci
 COPY web/frontend ./
 RUN npm run build
 
-FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS go-build
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS go-build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -34,16 +34,26 @@ COPY actions/requirements.lock /tmp/lake-pass-actions-requirements.txt
 # Keep the SDK and browser image paired; apply Noble's ABI-compatible security fixes.
 # Disable download retries while bootstrapping the fix for CVE-2026-109518.
 # Keep the upgrade limited to the security packages already installed.
-RUN apt-get -o Acquire::Retries=0 update \
-    && LC_ALL=C apt-get --simulate --no-install-recommends --only-upgrade install apt libapt-pkg6.0t64 libssl3t64 openssl libbrotli1 > /tmp/lake-pass-security-plan \
+RUN dbus_packages='dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common dbus-user-session libdbus-1-3' \
+    && glibc_packages='libc-bin libc6' \
+    && set -- apt libapt-pkg6.0t64 libssl3t64 openssl libbrotli1 $dbus_packages $glibc_packages \
+    && apt-get -o Acquire::Retries=0 update \
+    && LC_ALL=C apt-get --simulate --no-install-recommends --only-upgrade install "$@" > /tmp/lake-pass-security-plan \
     && cat /tmp/lake-pass-security-plan \
-    && awk '/^(Remv|Purg) / { exit 1 } /^Inst / && $2 !~ /^(apt|libapt-pkg6\.0t64|libssl3t64|openssl|libbrotli1)$/ { exit 1 }' /tmp/lake-pass-security-plan \
-    && apt-get -o Acquire::Retries=0 --yes --no-install-recommends --only-upgrade install apt libapt-pkg6.0t64 libssl3t64 openssl libbrotli1 \
+    && awk -v allowed="$*" 'BEGIN { split(allowed, names); for (i in names) packages[names[i]] = 1 } \
+        /^(Remv|Purg) / { exit 1 } /^Inst / && !($2 in packages) { exit 1 }' /tmp/lake-pass-security-plan \
+    && apt-get -o Acquire::Retries=0 --yes --no-install-recommends --only-upgrade install "$@" \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' apt)" ge 2.8.4ubuntu0.1 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libapt-pkg6.0t64)" ge 2.8.4ubuntu0.1 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.0.13-0ubuntu3.16 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' openssl)" ge 3.0.13-0ubuntu3.16 \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge 1.1.0-2ubuntu0.1 \
+    && for package in $dbus_packages; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 1.14.10-4ubuntu4.2 || exit 1; \
+    done \
+    && for package in $glibc_packages; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 2.39-0ubuntu8.13 || exit 1; \
+    done \
     && LC_ALL=C apt-get --simulate purge gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 > /tmp/lake-pass-purge-plan \
     && cat /tmp/lake-pass-purge-plan \
     && awk '/^Inst / { exit 1 } /^(Remv|Purg) / { if ($2 != "gstreamer1.0-plugins-bad" && $2 != "libgstreamer-plugins-bad1.0-0") exit 1 }' /tmp/lake-pass-purge-plan \
