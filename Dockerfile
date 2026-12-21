@@ -36,7 +36,8 @@ COPY actions/requirements.lock /tmp/lake-pass-actions-requirements.txt
 # Keep the upgrade limited to the security packages already installed.
 RUN dbus_packages='dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common dbus-user-session libdbus-1-3' \
     && glibc_packages='libc-bin libc6' \
-    && set -- apt libapt-pkg6.0t64 libssl3t64 openssl libbrotli1 $dbus_packages $glibc_packages \
+    && shadow_packages='login passwd' \
+    && set -- apt libapt-pkg6.0t64 libssl3t64 openssl libbrotli1 $dbus_packages $glibc_packages $shadow_packages \
     && apt-get -o Acquire::Retries=0 update \
     && LC_ALL=C apt-get --simulate --no-install-recommends --only-upgrade install "$@" > /tmp/lake-pass-security-plan \
     && cat /tmp/lake-pass-security-plan \
@@ -53,6 +54,9 @@ RUN dbus_packages='dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system
     done \
     && for package in $glibc_packages; do \
         dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 2.39-0ubuntu8.13 || exit 1; \
+    done \
+    && for package in $shadow_packages; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '1:4.13+dfsg1-4ubuntu3.4' || exit 1; \
     done \
     && LC_ALL=C apt-get --simulate purge gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0 > /tmp/lake-pass-purge-plan \
     && cat /tmp/lake-pass-purge-plan \
