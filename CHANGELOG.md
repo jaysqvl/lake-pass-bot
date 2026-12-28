@@ -6,6 +6,13 @@
 * Restore the keyboard Skip to content link omitted by the React migration.
 * Document the v0.8.0 visual redesign, retained booking flows, and compatibility changes.
 
+## [0.8.13](https://github.com/jaysqvl/lake-pass-bot/compare/lake-pass-bot-v0.8.12...lake-pass-bot-v0.8.13) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** patch parse5 in frontend test tooling ([#179](https://github.com/jaysqvl/lake-pass-bot/issues/179)) ([651bdb9](https://github.com/jaysqvl/lake-pass-bot/commit/651bdb93ef830cdaee77cb0853f92ca16cc0ed49))
+
 ## [0.8.12](https://github.com/jaysqvl/lake-pass-bot/compare/lake-pass-bot-v0.8.11...lake-pass-bot-v0.8.12) (2026-12-21)
 
 
